@@ -1,8 +1,59 @@
 # Changelog
 
+[Français](CHANGELOG.fr.md)
+
 All notable changes to `tilttek/table-safety-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
+
+## 0.2.0-alpha - 2026-12-16
+
+The topics of Mercure change name at each period, `tilttek_table_safety_feedback`
+gains a column, and the bundle requires `tilttek/table-safety` 0.4.
+
+### Security
+
+- The topics of a table end with the number of their period, `mercure.subscription_lifetime` seconds long, 300 by
+  default; a signal goes to those of the period it is pushed in, and the token of a subscription expires with its
+  period. The Stimulus controller renews the subscription through `GET /table-safety/{table}/subscription`, which checks
+  the viewer's role again: a game master who lost their role, or a participant no longer at the table, stops receiving
+  its signals within one lifetime, whatever the hub does with a connection already open (audit T-14).
+- The game master's screen lists the alerts not seen yet, oldest first, by pages of 50, however many signals followed
+  them; and a participant who raises more signals than `cadence` allows, 10 in 60 seconds by default, is answered 429,
+  with `symfony/rate-limiter` installed (audit T-38).
+- `DbalSignalStore::recent()` leaves out the signals of the other audience in its query, before the limit: discreet
+  signals no longer push the table's out of a participant's screen and feed (audit T-70, T-71).
+- `DbalFeedbackStore` keeps the moment of each participant's first stars and wishes, `first_given_at`, so that the
+  summary of a session keeps each participant's place when they change or take back their answers (audit T-40); its
+  migration is in [Upgrading](doc/upgrading.md).
+- Requires `symfony/form`, `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` 8.2.2: the security
+  releases of Symfony of 2026-12-16 fix the advisories on the earlier versions, which are no longer accepted. The
+  advisories fixed: `symfony/form` `CVE-2026-151734` and `CVE-2026-149616`; `symfony/http-foundation` `CVE-2026-149603`
+  (high), `CVE-2026-149628` (high), `CVE-2026-151726` (high), `CVE-2026-149601`, `CVE-2026-149602`, `CVE-2026-149622`,
+  `CVE-2026-151222` and `CVE-2026-150267`; `symfony/http-kernel` `CVE-2026-149617` (high), `CVE-2026-149618`,
+  `CVE-2026-149623`, `CVE-2026-149630`, `CVE-2026-149636`, `CVE-2026-149646`, `CVE-2026-150097` and `CVE-2026-151743`;
+  `symfony/routing` `CVE-2026-149619`, `CVE-2026-149620` and `CVE-2026-149621`.
+- Requires `phil/content-warnings-bundle` 0.2.1-alpha, its latest security release; earlier versions are no longer
+  accepted.
+- Requires `tilttek/table-safety` 0.4.0-alpha, its latest security release; earlier versions are no longer accepted.
+
+### Added
+
+- The route `tilttek_table_safety_subscription`, the options `mercure.subscription_lifetime` and `cadence`, and
+  `symfony/rate-limiter` among the suggested packages.
+- `SignalTopics::expiresAt()`, `SignalSubscriptions::renewIn()`, and the values `renew-url` and `renew-in` of the
+  Stimulus controller.
+
+### Changed
+
+- `SignalTopics::topic()` and `SignalTopics::readBy()` take the moment of the period; `MercureSignalObserver` and
+  `SignalSubscriptions` take a clock.
+- `Views::live()` gives the URL of the renewal and how many seconds the subscription lasts.
+- The development requirements take Symfony UX 3.9 (`symfony/ux-twig-component`), for its hardening of the requests
+  the components answer.
+- The development requirements accept `phil/privacy-bundle` 0.4, the minor version of its main branch and no earlier
+  one, so that the package installs on its own beside that bundle.
+- The development requirements take `phil/ux-kit` 0.9, the minor version published on 2026-12-11, and no earlier one.
 
 ## 0.1.2-alpha - 2026-11-25
 

@@ -25,8 +25,14 @@ the library is shown again with its reason and the status 422.
 `table.html.twig` shows a button per signal the viewer may raise — the check-in for the game master alone, its answers
 while a check-in is open —, each with a sentence that says what it does; the signals the whole table sees; and what the
 table agreed. A signal raised from the page returns to it with 303; from a script asking for JSON, it answers 201 and
-the signal. A participant who raises more signals than the [cadence](configuration.md) allows is answered 429, with
-`Retry-After`, so that nobody floods the screens.
+the signal. Raising a signal and marking one seen answer with `Vary: Accept`, so that a shared cache never serves the
+redirection to a script or the JSON to a browser. A participant who raises more signals than the
+[cadence](configuration.md) allows is answered 429, with `Retry-After`, so that nobody floods the screens.
+
+An answer to a check-in sends the check-in its page showed, and counts for that one alone. When the game master asked
+again since, or the participant already gave the answers `cadence.answers` allows to it, one by default, the answer is
+refused: the page comes back saying why, and a script is answered 409 with the reason, `check-in-over` or
+`check-in-answered`.
 
 What the table agreed, in `_agreement.html.twig`, never says who gave which answer, and depends on the viewer. The game
 master sees the protective list: every line, veil and level of the checklist from the first answer, so that they keep
@@ -39,8 +45,9 @@ answers yet, and that the game master already sees every line and veil.
 `answers.html.twig` holds the lines and veils and the consent checklist, one group of radio buttons per theme, grouped
 by category, then the table's own themes. `session_zero.html.twig` shows the table's questions, with a sentence and a
 link that send a need of safety to the lines and veils and the consent checklist, which the game master sees from the
-first answer, while the answers of the session zero wait for a group of participants; `feedback.html.twig`
-two text areas, one star or one wish per line. Each page says who sees the answers.
+first answer, while the answers of the session zero wait for a group of participants; `feedback.html.twig`, for a
+session the application's `TableSessions` says the participant took part in, two text areas, one star or one wish per
+line. Each page says who sees the answers.
 
 ## The game master's screen
 

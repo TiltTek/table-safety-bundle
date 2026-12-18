@@ -47,6 +47,30 @@ tilttek_table_safety:
     table_access: App\TableSafety\Tables
 ```
 
+## The sessions of a table
+
+The stars and wishes are given after a session, whose key is in the path. Implement `TableSessions` so that they are
+kept only for a session of the table the participant took part in; without it, every session is unknown and the page
+answers 404, so that nobody fills the database with sessions that never happened.
+
+```php
+use Phil\Resource\ResourceReference;
+use Tilttek\TableSafetyBundle\Application\Contract\TableSessions;
+
+final readonly class Sessions implements TableSessions
+{
+    public function tookPart(ResourceReference $table, string $session, ResourceReference $participant): bool
+    {
+        // Whether the session is one of the table's, and the participant was at it.
+    }
+}
+```
+
+```yaml
+tilttek_table_safety:
+    table_sessions: App\TableSafety\Sessions
+```
+
 ## The tables
 
 With the ORM, `doctrine:migrations:diff` writes the migration of the four tables of [Database](database.md); without
@@ -75,5 +99,5 @@ composer require phil/paged-media
 
 ## Requirements
 
-PHP 8.5 or later with `ext-intl`, Symfony 8.2, Doctrine DBAL 4.6, Twig 3.31.1, with FrameworkBundle's sessions, forms
+PHP 8.5 or later with `ext-intl`, Symfony 8.2.2, Doctrine DBAL 4.6, Twig 3.31.1, with FrameworkBundle's sessions, forms
 and CSRF protection. Mercure, the console, the ORM, `phil/paged-media` and `phil/privacy-bundle` are optional.

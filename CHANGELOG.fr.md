@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e15398ef0010b48687afe684b6c6b69b1a331276c90d352a95aa2f6792d403d0 -->
+<!-- phil-dev source-sha256=3ca48f117f9e77ee5ba250b1e8d0c4eb8b414ef57c5ea7ff26589806ac006414 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,55 @@
 Tous les changements notables de `tilttek/table-safety-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-18
+
+Elle exige la prochaine version mineure de `tilttek/table-safety`,
+`tilttek_table_safety_signal` gagne une colonne, et les étoiles et les souhaits ont besoin du `TableSessions` de
+l'application.
+
+### Sécurité
+
+- Une réponse à un point d'étape envoie le point d'étape que montrait sa page, gardé dans la nouvelle colonne
+  `check_in`, et ne compte que pour lui : la réponse d'un écran resté ouvert pendant que le meneur redemandait est
+  refusée — la page dit pourquoi, un script reçoit 409 — et ne compte plus pour le nouveau point d'étape. Le décompte
+  ne prend plus les réponses levées après le point d'étape à la seconde près, ce qui comptait celles du point d'étape
+  précédent dans la même seconde (audit T-57, T-87).
+- Les écrans savent si un point d'étape est ouvert sans lire ses réponses, et l'écran du meneur les compte dans la base,
+  par le nouvel index sur `check_in` et `kind` : les réponses qui s'accumulent ne pèsent plus sur chaque écran de la
+  table (audit T-15, T-20).
+- Un participant donne une réponse à un point d'étape, `cadence.answers`, comptée pendant un jour sous le point d'étape
+  et le participant, avec `symfony/rate-limiter` installé ; une réponse de plus est refusée, pour qu'une personne ne
+  puisse faire pencher le décompte (audit T-15, T-20).
+- Les étoiles et les souhaits ne sont gardés que pour une séance à laquelle le nouveau `TableSessions` de l'application
+  dit que le participant a pris part, nommé dans `table_sessions` ; sans lui, chaque séance est inconnue et répond 404.
+  La commande `tilttek:table-safety:purge-feedback` supprime les étoiles et les souhaits plus vieux que
+  `feedback_retention`, 180 jours par défaut (audit T-26).
+- Exige `phil/content-warnings-bundle` 0.2.2-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont
+  plus acceptées.
+- Exige `tilttek/table-safety` 0.5.0-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont plus
+  acceptées.
+
+### Ajouté
+
+- `TableSessions` et `NoTableSessions` ; les options `table_sessions`, `cadence.answers` et `feedback_retention` ; la
+  commande `tilttek:table-safety:purge-feedback`.
+
+### Modifié
+
+- `/table-safety/{table}/feedback/{session}` répond 404 pour une séance que le `TableSessions` de l'application ne
+  confirme pas, et pour chaque séance sans lui.
+- Une réponse à un point d'étape sans l'identifiant du dernier point d'étape de la table, `check_in`, est refusée.
+- Les dépendances de développement prennent `phil/paged-media` 0.2, la version mineure publiée le 2026-12-16, et aucune
+  plus ancienne.
+- Les dépendances de développement prennent `phil/ux-kit-bundle`, le nouveau nom de `phil/ux-kit`, que les suggestions
+  nomment aussi.
+
+### Corrigé
+
+- Lever un signal et en marquer un comme vu répondent avec `Vary: Accept`, puisque chacun choisit entre une
+  redirection et du JSON d'après cet en-tête : un cache partagé ne sert plus l'une à une requête qui demandait l'autre.
+  Leurs redirections sont aussi privées et jamais stockées.
 
 ## 0.2.0-alpha - 2026-12-16
 

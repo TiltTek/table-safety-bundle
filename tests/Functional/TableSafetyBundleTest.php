@@ -7,6 +7,7 @@ namespace Tilttek\TableSafetyBundle\Tests\Functional;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Override;
+use Phil\DevTools\Testing\QueryBudget;
 use Phil\Resource\ResourceReference;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -61,6 +62,8 @@ use Twig\Environment;
 #[CoversClass(CardsController::class)]
 final class TableSafetyBundleTest extends WebTestCase
 {
+    use QueryBudget;
+
     private KernelBrowser $client;
 
     private Tables $tables;
@@ -210,7 +213,7 @@ final class TableSafetyBundleTest extends WebTestCase
         self::assertResponseRedirects('/table-safety/table:7/answers?saved=1', 303);
 
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('[data-slot="alert"]', 'Saved.');
+        self::assertSelectorTextContains('[data-slot="alert"]:not([role])', 'Saved.');
         $this->assertSame('line', $crawler->filter('input[name="lines_and_veils[violence][gore]"][checked]')->attr('value'));
         $form = $crawler->filter('form[name="consent"]')->form();
         $form['consent[violence][torture]'] = 'red';
@@ -370,6 +373,21 @@ final class TableSafetyBundleTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheGameMastersPageReadsAFixedNumberOfQueries(): void
+    {
+        $safety = $this->safety();
+        $start = new DateTimeImmutable('2026-11-12 19:00:00 UTC');
+
+        foreach (range(1, 20) as $number) {
+            $safety->raise(ResourceReference::of('table', '7'), ResourceReference::of('member', 'ana'), SignalKind::Pause, false, $start->modify(\sprintf('+%d seconds', $number)));
+        }
+
+        $this->tables->gameMaster = true;
+        $page = $this->assertQueryBudget(13, fn (): Crawler => $this->client->request('GET', '/table-safety/table:7/game-master'));
+
+        self::assertCount(20, $page->filter('section[aria-labelledby="tilttek-table-safety-waiting"] li'));
+    }
+
     public function testTheAlertsWaitingAreListedByPage(): void
     {
         $safety = $this->safety();
@@ -438,7 +456,7 @@ final class TableSafetyBundleTest extends WebTestCase
         $this->client->submit($stale);
         self::assertResponseRedirects('/table-safety/table:7?refused=check-in-over', 303);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'Your answer was not counted: the game master asked again.');
+        self::assertSelectorTextContains('[data-slot="alert"]:not([role])', 'Your answer was not counted: the game master asked again.');
 
         $this->client->request('POST', '/table-safety/table:7/signals', ['_token' => $this->token(), 'kind' => 'not-okay', 'check_in' => $first->id], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(409);
@@ -450,7 +468,7 @@ final class TableSafetyBundleTest extends WebTestCase
         self::assertSame(0, $tally->answers());
 
         $this->client->request('GET', '/table-safety/table:7?refused=elsewhere');
-        self::assertSelectorNotExists('[role="alert"]');
+        self::assertSelectorNotExists('[data-slot="alert"]');
     }
 
     public function testAParticipantAnswersACheckInOnce(): void
@@ -473,7 +491,7 @@ final class TableSafetyBundleTest extends WebTestCase
         $this->client->request('POST', '/table-safety/table:7/signals', ['_token' => $this->token(), ...$answer, 'return' => 'game-master']);
         self::assertResponseRedirects('/table-safety/table:7/game-master?refused=check-in-answered', 303);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'You already answered this check-in.');
+        self::assertSelectorTextContains('[data-slot="alert"]:not([role])', 'You already answered this check-in.');
 
         $this->tables->gameMaster = false;
         $this->tables->participant = 'member:bo';

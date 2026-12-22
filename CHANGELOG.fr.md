@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=3ca48f117f9e77ee5ba250b1e8d0c4eb8b414ef57c5ea7ff26589806ac006414 -->
+<!-- phil-dev source-sha256=d23754b614256b3158d45dd778e31173c4d2913568f4283c5b4b8a23243153c2 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,26 @@
 Tous les changements notables de `tilttek/table-safety-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.1-alpha - 2026-12-22
+
+### Modifié
+
+- Les écrans suivent les nouveaux `Button` et `Alert` de `phil/ux-kit-bundle` : les signaux `x-card`, `open-door` et
+  `not-okay` et l'alerte d'un point d'étape qui demande de l'attention sont en `danger`, qui remplace `destructive` ; la
+  confirmation d'un formulaire enregistré et le refus d'une réponse, rendus avec la page, n'ont plus de rôle live.
+- Les dépendances de développement prennent `phil/ux-kit-bundle` 0.10, la version mineure qui sort avec lui, et aucune
+  plus ancienne.
+- La page de la personne qui mène le jeu a un budget de requêtes dans les tests : treize, quel que soit le nombre
+  d'alertes. Les exigences de développement prennent `phil/dev-tools` 0.9, qui les compte.
+
+### Sécurité
+
+- Exige `twig/twig` 3.32.1 : la version de sécurité de Twig du 2026-12-21 corrige les avis sur les versions antérieures,
+  qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé), `CVE-2026-156288`, `CVE-2026-156285` et
+  `CVE-2026-156286`.
+- Exige `phil/content-warnings-bundle` 0.2.3-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont
+  plus acceptées.
 
 ## 0.3.0-alpha - 2026-12-18
 

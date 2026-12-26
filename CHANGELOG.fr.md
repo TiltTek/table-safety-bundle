@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=d23754b614256b3158d45dd778e31173c4d2913568f4283c5b4b8a23243153c2 -->
+<!-- phil-dev source-sha256=dc81c3a88ce03e2d75a11e35e87a9c8b70e6419809eb9c500718e8f2b0f4b54e -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,66 @@
 Tous les changements notables de `tilttek/table-safety-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.4.0-alpha - 2026-12-26
+
+Les réponses gagnent une place dans la base, ce qui demande une migration ; le renouvellement d'un abonnement est un
+`POST` avec un jeton CSRF ; et `symfony/rate-limiter` est exigé : voir `doc/fr/upgrading.md`.
+
+### Sécurité
+
+- Purger les plus anciens étoiles et souhaits d'une séance, ou effacer un participant, resserrait les groupes du
+  sommaire et montrait les étoiles et souhaits anonymes du participant qui attendait un groupe. Leur place est
+  maintenant gardée, sans la référence ni le texte, jusqu'à la purge de la séance entière ; le rapport d'effacement dit
+  `redacted`.
+- Les réponses sont prises dans l'ordre où le stockage les a reçues, dans les colonnes `place`, `agreement_place` et
+  `pact_place` : deux réponses de la même seconde, ou un participant qui avait répondu à la séance zéro bien avant ses
+  lignes et voiles, pouvaient changer un sommaire déjà montré par les réponses d'une seule personne, et dire de qui
+  elles venaient.
+- Les boutons des signaux disent si le nom de qui en lève un est montré, et à qui, et envoient ce qu'ils ont dit : un
+  signal levé depuis une page qui le disait anonyme le reste quand le meneur a depuis choisi des signaux nominatifs.
+- L'écran de la table ne reçoit plus du fil les signaux discrets quand le meneur l'ouvre : `GET
+  /table-safety/{table}/signals` ne les donne qu'avec `game-master=1`, que l'écran du meneur envoie.
+- L'adresse où un participant revient après un signal ne contient plus son genre, comme `raised=not-okay`, qui restait
+  dans l'historique du navigateur et le journal du serveur.
+- Exige `symfony/rate-limiter` : sans lui, la cadence des signaux et les réponses à un point d'étape n'avaient aucune
+  limite, et rien ne le disait.
+- `/table-safety/{table}/subscription`, qui pose le témoin d'autorisation du hub, prend un `POST` avec un jeton CSRF
+  plutôt qu'un `GET`.
+- Exige `tilttek/table-safety` 0.6.0-alpha, sa dernière version de sécurité ; les versions antérieures ne sont plus
+  acceptées.
+
+### Modifié
+
+- `cadence.answers` vaut 2 par défaut plutôt que 1 : un participant peut se raviser une fois. Les deux réponses
+  comptent, puisqu'une réponse anonyme ne peut pas être remplacée.
+- Les pages des alertes se suivent par la dernière alerte montrée, `?waiting=<identifiant>`, plutôt que par numéro.
+- L'écran du meneur lit le fil toutes les 30 secondes en plus du hub, puisqu'un autre écran du même navigateur peut lui
+  retirer ses signaux discrets (`doc/fr/real-time.md`).
+- Les dépendances de développement prennent `phil/ux-kit-bundle` 0.11, la version mineure qui sort avec lui, et aucune
+  plus ancienne.
+- Les dépendances de développement acceptent `phil/privacy-bundle` 0.7, la version mineure qu'ouvre sa branche
+  principale, ainsi que 0.6.
+
+### Corrigé
+
+- Après un changement des questions de la séance zéro par le meneur de jeu, un participant qui avait répondu à une
+  question retirée ne pouvait plus rien enregistrer : chaque essai recevait 422. Le formulaire est maintenant rempli
+  avec les réponses que les questions prennent encore.
+- Une question écrite par le meneur a une clé faite de ses mots plutôt que de son rang : une nouvelle question ne prend
+  plus les réponses données à celle qu'elle remplace. Une question écrite par l'application garde ses options quand les
+  réglages sont enregistrés.
+- Une séance zéro envoyée depuis une page ouverte avant que le meneur change les questions n'est plus enregistrée sous
+  les nouvelles : elle est montrée de nouveau, avec la raison.
+- L'export dit à quelle question du meneur chaque réponse a été donnée.
+- Reformuler ou retirer un thème ne fait plus perdre les lignes, voiles et niveaux qui lui étaient donnés à la réponse
+  suivante : ils sont montrés en dernier, à garder ou à retirer. Deux longs thèmes au même début ne prennent plus la
+  même clé.
+- Une page des alertes n'en saute plus quand d'autres sont vues entre-temps dans une autre fenêtre.
+- Les signaux reçus ensemble sont annoncés ensemble aux lecteurs d'écran, plutôt que le dernier seul, et un écran quitté
+  ne continue plus de renouveler son abonnement.
+- Une séance zéro refusée par la bibliothèque le dit dans la langue de la page, plutôt qu'avec le texte anglais de
+  l'exception.
 
 ## 0.3.1-alpha - 2026-12-22
 

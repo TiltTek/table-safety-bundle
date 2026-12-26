@@ -99,17 +99,29 @@ final readonly class AnswersController
             throw new NotFoundHttpException('This table holds no session zero.');
         }
 
-        $answers = $this->safety->participation($reference, $participant, $this->clock->now())->sessionZero->toArray();
-        $form = $this->forms->createNamed('session_zero', SessionZeroType::class, $answers, ['template' => $settings->sessionZero]);
+        $answers = $this->safety->participation($reference, $participant, $this->clock->now())->sessionZero;
+        $form = $this->forms->createNamed('session_zero', SessionZeroType::class, $settings->sessionZero->keep($answers)->toArray(), ['template' => $settings->sessionZero]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $this->saved($form, fn (array $data): mixed => $this->safety->answerSessionZero($reference, $participant, array_filter($data, static fn (mixed $answer): bool => null !== $answer), $this->clock->now()))) {
-            return $this->back(self::SESSION_ZERO, $reference->toString());
+        $refused = '';
+
+        // Before the validation, which would only say that a question the page showed is not expected.
+        if ($form->isSubmitted() && $form->get(SessionZeroType::QUESTIONS)->getData() !== $settings->sessionZero->fingerprint()) {
+            $refused = 'changed';
+        } elseif ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->safety->answerSessionZero($reference, $participant, array_filter($form->getData(), static fn (mixed $answer): bool => null !== $answer), $this->clock->now());
+
+                return $this->back(self::SESSION_ZERO, $reference->toString());
+            } catch (TableSafetyException) {
+                $refused = 'invalid';
+            }
         }
 
         return $this->screens->render('@TilttekTableSafety/session_zero.html.twig', [
             'table' => $reference->toString(),
             'form' => $form->createView(),
+            'refused' => $refused,
             'saved' => $request->query->has('saved'),
         ], $this->status([$form]));
     }

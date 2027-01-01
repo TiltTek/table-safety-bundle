@@ -83,11 +83,37 @@ block `body`. They are built of the recipes `Card`, `Badge`, `Button` and `Alert
 UX kit:
 
 ```sh
-php bin/console ux:install card badge button alert --kit=phil
+composer require symfony/http-client
+composer require --dev symfony/ux-toolkit
+for recipe in card badge button alert; do
+    php bin/console ux:install $recipe --kit=github.com/parler-haut-interagir-librement/ux-kit-bundle
+done
 ```
 
-The Stimulus controller ships in `assets/`; with Symfony UX's StimulusBundle and the AssetMapper, it is enabled as
-`tilttek--table-safety--signals`.
+## The controller
+
+The signals arrive on the other screens without a reload through a Stimulus controller, `tilttek--table-safety--signals`;
+the forms work without it. It takes StimulusBundle and AssetMapper:
+
+```sh
+composer require symfony/stimulus-bundle symfony/asset-mapper
+```
+
+The bundle adds its `assets/src` directory to AssetMapper. Symfony Flex enables the controller in
+`assets/controllers.json`; without it, add:
+
+```json
+{
+    "controllers": {
+        "@tilttek/table-safety-bundle": {
+            "signals": { "enabled": true, "fetch": "eager" }
+        }
+    },
+    "entrypoints": []
+}
+```
+
+The layout of the application loads its entry point, with `importmap('app')`, and that entry point starts Stimulus.
 
 ## The printable cards as a PDF
 

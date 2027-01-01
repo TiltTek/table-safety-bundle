@@ -6,6 +6,19 @@ All notable changes to `tilttek/table-safety-bundle` will be documented in this 
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.5.1-alpha - 2027-01-01
+
+### Fixed
+
+- After an installation, the Stimulus controller of the signals was never loaded: each new signal waited for the page to
+  be reloaded. Symfony Flex now enables the controller, which the keyword `symfony-ux` tells it to do; StimulusBundle
+  gives it the name the pages use, `tilttek--table-safety--signals`, instead of `tilttek--table-safety-bundle--signals`;
+  and the bundle adds its `assets/src` directory to AssetMapper. See
+  [The controller of the signals](doc/upgrading.md#the-controller-of-the-signals).
+- The documentation installs the recipes of the kit one at a time, from the address of the PHIL UX kit, and says that
+  `symfony/http-client` is needed: its command named several at once and a kit the Toolkit does not know, which
+  `ux:install` refuses.
+
 ## 0.5.0-alpha - 2026-12-29
 
 **When upgrading**: on MySQL and MariaDB, run the migration that the next `doctrine:migrations:diff` writes, which
